@@ -1,0 +1,42 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Preparar proyecto
+        id: p
+        run: |
+          ZIP=$(ls ImagoAndroid*.zip 2>/dev/null | head -n1 || true)
+          if [ -n "$ZIP" ]; then
+            rm -rf _proyecto && mkdir _proyecto
+            unzip -q "$ZIP" -d _proyecto
+            DIR=$(dirname "$(find _proyecto -name settings.gradle.kts | head -n1)")
+          else
+            DIR=.
+          fi
+          echo "Proyecto en: $DIR"
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Compilar APK de depuración
+        run: gradle -p "${{ steps.p.outputs.dir }}" assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imago-debug-apk
+          path: "**/build/outputs/apk/debug/*.apk"
