@@ -1,12 +1,18 @@
 name: Build APK
 
+# Solo se compila cuando tú pulsas "Run workflow" (Actions > Build APK > Run workflow).
+# Así no se gastan minutos gratis de GitHub cada vez que subes un archivo.
 on:
-  push:
   workflow_dispatch:
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -15,9 +21,11 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # Guarda las descargas de Gradle entre compilaciones: la 2.ª vez en adelante es mucho más rápida.
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+          cache-read-only: false
 
       - name: Preparar proyecto
         id: p
@@ -34,9 +42,10 @@ jobs:
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
 
       - name: Compilar APK de depuración
-        run: gradle -p "${{ steps.p.outputs.dir }}" assembleDebug --stacktrace
+        run: gradle -p "${{ steps.p.outputs.dir }}" assembleDebug --stacktrace --console=plain
 
       - uses: actions/upload-artifact@v4
         with:
           name: imago-debug-apk
           path: "**/build/outputs/apk/debug/*.apk"
+          retention-days: 7
