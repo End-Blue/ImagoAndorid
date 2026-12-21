@@ -41,6 +41,16 @@ jobs:
           echo "Proyecto en: $DIR"
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
 
+      # Firebase: si subiste google-services.json a la raíz del repositorio, se coloca dentro de la app.
+      - name: Agregar google-services.json (Firebase)
+        run: |
+          if [ -f google-services.json ]; then
+            cp google-services.json "${{ steps.p.outputs.dir }}/app/google-services.json"
+            echo "Firebase activado (google-services.json encontrado)"
+          else
+            echo "No hay google-services.json en la raíz: se compila SIN avisos de Firebase"
+          fi
+
       - name: Compilar APK de depuración
         run: gradle -p "${{ steps.p.outputs.dir }}" assembleDebug --stacktrace --console=plain
 
